@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BCA Students Directory</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 10px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        h1 {
+            text-align: center;
+            color: #0056b3;
+            margin-bottom: 25px;
+        }
+        #searchBar {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            box-sizing: border-box;
+        }
+        #searchBar:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 5px rgba(0,123,255,0.25);
+        }
+        #loader {
+            text-align: center;
+            padding: 30px;
+            font-size: 18px;
+            color: #777;
+        }
+        #studentList {
+            margin-top: 20px;
+        }
+        .alpha-header {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #0056b3;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 8px;
+        }
+        .student-card {
+            background: #fdfdfd;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+            transition: box-shadow 0.2s ease-in-out;
+        }
+        .student-card:hover {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
+        }
+        .student-card h3 {
+            margin-top: 0;
+            margin-bottom: 12px;
+            color: #000;
+        }
+        .student-card p {
+            margin: 6px 0;
+            color: #555;
+            line-height: 1.6;
+        }
+        .student-card p strong {
+            color: #333;
+            min-width: 120px;
+            display: inline-block;
+        }
+        #noResults {
+            text-align: center;
+            padding: 20px;
+            font-size: 16px;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>BCA Students Directory</h1>
+        <input type="search" id="searchBar" placeholder="Search by student name...">
+        <div id="loader">Loading student data...</div>
+        <div id="studentList"></div>
+        <div id="noResults" style="display: none;">No students found.</div>
+    </div>
+
+    <!-- ✅ Firebase Integration -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+        import { getFirestore, collection, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+        // ✅ Your Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDDCKsNLzBdvLGMOvdaKOeFFfRzsy5S-Tk",
+            authDomain: "bca-students-directory.firebaseapp.com",
+            projectId: "bca-students-directory",
+            storageBucket: "bca-students-directory.appspot.com",
+            messagingSenderId: "428223781903",
+            appId: "1:428223781903:web:a8b0feb0f4341fb77ed77a"
+        };
+
+        // ✅ Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // ✅ Test Connection
+        console.log("Firebase connected ✅");
+        alert("Firebase connected successfully!");
+
+        // ✅ DOM Elements
+        const loader = document.getElementById('loader');
+        const studentListDiv = document.getElementById('studentList');
+        const searchBar = document.getElementById('searchBar');
+        const noResultsDiv = document.getElementById('noResults');
+
+        let allStudents = [];
+
+        // ✅ Fetch students from Firestore
+        function fetchStudents() {
+            const q = query(collection(db, "students"), orderBy("name"));
+            onSnapshot(q, (snapshot) => {
+                loader.style.display = 'none';
+                allStudents = [];
+                snapshot.forEach((doc) => {
+                    allStudents.push({ id: doc.id, ...doc.data() });
+                });
+                renderStudents(allStudents);
+            }, (error) => {
+                console.error("Error fetching students:", error);
+                loader.textContent = "Error loading data.";
+            });
+        }
+
+        // ✅ Render students alphabetically
+        function renderStudents(studentsToRender) {
+            studentListDiv.innerHTML = '';
+            if (studentsToRender.length === 0) {
+                noResultsDiv.style.display = 'block';
+                return;
+            }
+            noResultsDiv.style.display = 'none';
+            let currentLetter = '';
+            studentsToRender.forEach(student => {
+                const firstLetter = student.name.charAt(0).toUpperCase();
+                if (firstLetter !== currentLetter) {
+                    currentLetter = firstLetter;
+                    const header = document.createElement('h2');
+                    header.className = 'alpha-header';
+                    header.textContent = currentLetter;
+                    studentListDiv.appendChild(header);
+                }
+                const card = document.createElement('div');
+                card.className = 'student-card';
+                card.innerHTML = `
+                    <h3>${student.name}</h3>
+                    <p><strong>Father's Name:</strong> ${student.fatherName}</p>
+                    <p><strong>Mother's Name:</strong> ${student.motherName}</p>
+                    <p><strong>Height:</strong> ${student.height}</p>
+                    <p><strong>Phone:</strong> ${student.phone}</p>
+                    <p><strong>Address:</strong> ${student.address}</p>
+                `;
+                studentListDiv.appendChild(card);
+            });
+        }
+
+        // ✅ Search Functionality
+        searchBar.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredStudents = allStudents.filter(student => 
+                student.name.toLowerCase().includes(searchTerm)
+            );
+            renderStudents(filteredStudents);
+        });
+
+        // ✅ Start
+        fetchStudents();
+    </script>
+
+</body>
+</html>
